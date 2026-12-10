@@ -22,6 +22,41 @@ const timeAgo = (iso) => {
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)}h ${m % 60}m ago`;
 };
 
+/* ---------- Product photos: local files under /images/ (9 Dec 2026).
+   Real pack shots sourced via image search; emoji tile is the fallback
+   when a product has no photo file or the file fails to load. ---------- */
+const PHOTOS = {
+  "Amul Milk 500ml": "amul-milk",
+  "Tata Salt 1kg": "tata-salt",
+  "Aashirvaad Atta 5kg": "aashirvaad-atta",
+  "Fortune Oil 1L": "fortune-oil",
+  "Maggi 70g": "maggi",
+  "Amul Butter 100g": "amul-butter",
+  "Tata Tea Gold 250g": "tata-tea-gold",
+  "Parle-G Biscuits 200g": "parle-g",
+  "Colgate Toothpaste 150g": "colgate",
+  "Ariel Detergent 1kg": "ariel",
+  "Banana Robusta 1kg": "banana",
+  "Brown Bread 400g": "brown-bread",
+  "Onion 1kg": "onion",
+  "Coca-Cola 750ml": "coca-cola",
+  "Farm Fresh Eggs (12 pc)": "eggs",
+  "Organic Honey 500g": "honey",
+  "Basmati Rice 5kg": "basmati-rice",
+  "Handmade Soap Pack (3 pc)": "soap",
+  "Almonds 500g": "almonds",
+  "Cold-Pressed Coconut Oil 1L": "coconut-oil",
+};
+function ProductPhoto({ name, emoji }) {
+  const [failed, setFailed] = useState(false);
+  const slug = PHOTOS[name];
+  if (!slug || failed) return <div className="emoji">{emoji || "🛒"}</div>;
+  return (
+    <img className="photo-img" src={`/images/${slug}.jpg`} alt={name}
+      loading="lazy" onError={() => setFailed(true)} />
+  );
+}
+
 /* ---------- Compare (Task 1) ---------- */
 function Compare() {
   const [q, setQ] = useState("");
@@ -78,20 +113,23 @@ function Compare() {
           <div className="grid">
             {data.results.map((p) => (
               <div className="card" key={p.id}>
-                <div className="emoji">{p.image_url || "🛒"}</div>
-                <h3>{p.name}</h3>
-                <div className="sub">{p.brand} · {p.unit} · {p.category}</div>
+                <div className="photo"><ProductPhoto name={p.name} emoji={p.image_url} /></div>
+                <div className="card-top">
+                  <div><h3>{p.name}</h3><div className="sub">{p.brand} · {p.unit} · {p.category}</div></div>
+                  <div className="best"><div className="lbl">Best price</div><div className="amt">{fmt(p.lowest_price)}</div></div>
+                </div>
                 <table className="price-table">
                   <thead><tr><th>Platform</th><th>Price</th><th>Off</th><th>Delivery</th></tr></thead>
                   <tbody>
                     {p.prices.map((r) => (
                       <tr key={r.platform} className={p.lowest_platform === r.platform && r.in_stock ? "lowest" : ""}>
-                        <td>{r.platform}
+                        <td><span className="plat">{r.platform}
                           {p.lowest_platform === r.platform && r.in_stock && <span className="lowest-tag">LOWEST</span>}
                           {r.source === "live" ? <span className="live-tag">LIVE</span> : <span className="mock-tag">mock</span>}
+                        </span>
                           {r.variant_note && <div className="variant-note">{r.variant_note}</div>}
                         </td>
-                        <td>{r.in_stock ? <>{fmt(r.price)}{r.mrp > r.price && <span className="strike">{fmt(r.mrp)}</span>}</> : <span className="out">Out of stock</span>}</td>
+                        <td>{r.in_stock ? <span className="price-val">{fmt(r.price)}{r.mrp > r.price && <span className="strike">{fmt(r.mrp)}</span>}</span> : <span className="out">Out of stock</span>}</td>
                         <td>{r.discount_pct > 0 ? `${Number(r.discount_pct).toFixed(0)}%` : "—"}</td>
                         <td>{r.delivery_eta_min ? `~${r.delivery_eta_min} min` : "—"}</td>
                       </tr>
@@ -148,12 +186,13 @@ function Shop() {
         <div className="grid">
           {data.results.map((p) => (
             <div className="card" key={p.id}>
-              <div className="emoji">{p.image_url || "📦"}</div>
-              <h3>{p.name}</h3>
-              <div className="sub">{p.brand} · {p.unit} · sold by <b>{p.vendor}</b></div>
+              <div className="photo"><ProductPhoto name={p.name} emoji={p.image_url} /></div>
+              <div className="card-top">
+                <div><h3>{p.name}</h3><div className="sub">{p.brand} · {p.unit} · sold by <b>{p.vendor}</b></div></div>
+                <div className="best"><div className="lbl">Price</div><div className="amt">{fmt(p.price)}{p.mrp > p.price && <span className="strike">{fmt(p.mrp)}</span>}</div></div>
+              </div>
               <p className="muted" style={{ fontSize: 13 }}>{p.description}</p>
-              <div><span className="bigprice">{fmt(p.price)}</span>
-                {p.mrp > p.price && <span className="strike">{fmt(p.mrp)}</span>}
+              <div>
                 {p.stock_qty <= 5 && p.stock_qty > 0 && <span className="badge">Only {p.stock_qty} left</span>}
                 {p.stock_qty === 0 && <span className="badge red">Out of stock</span>}
               </div>
@@ -513,13 +552,13 @@ export default function App() {
           {user?.role === "admin" && link("/admin", "Admin")}
         </nav>
         <div className="spacer" />
-        <a href="#/cart" style={{ color: "#fff", fontWeight: 700 }}>🛒 Cart ({count})</a>
+        <a href="#/cart" className="cart-link">🛒 Cart ({count})</a>
         {user ? (
           <><span className="userchip">{user.name} · {user.role}</span>
             <button className="btn ghost small" onClick={() => { clearAuth(); go("/compare"); window.location.reload(); }}>Sign out</button></>
         ) : (
-          <><a href="#/login" style={{ color: "#fff", fontWeight: 700 }}>Sign in</a>
-            <a href="#/register"><button className="btn orange small">Join free</button></a></>
+          <><a href="#/login" className="signin-link">Sign in</a>
+            <a href="#/register"><button className="btn small">Join free</button></a></>
         )}
       </header>
       {route === "/compare" && <Compare />}

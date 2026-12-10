@@ -50,6 +50,17 @@ The backend auto-creates the database and seeds demo data on first boot.
   Maggi 70g ₹14/₹15 — Blinkit/Zepto).
 - **Marketplace:** 2 approved vendors, 6 products, 8 categories.
 
+## Product photos + UI
+
+- **UI (9 Dec 2026):** bright grocery-app style, approved by Aman from a Canva
+  design — sunny-yellow header (`#F7CB15`), leaf-green prices/buttons
+  (`#0C831F`), white cards, system font stack only (no external font requests).
+- **Product photos:** real pack shots for all 14 compare products and all 6
+  marketplace products, stored as local files under `frontend/public/images/`
+  (provenance: `product-photos-sources.md` in `bpower-assessment/`). The
+  frontend maps each product name to its photo and falls back to the emoji tile
+  if a photo file is missing — the site never shows a broken image.
+
 ## Price data — honest scope
 
 **Prices in this build are a mix: 16 verified live rows + the rest mock/seed.**
@@ -162,7 +173,9 @@ Payments are **mocked** (UPI/card/COD, simulated success) — no real money move
    Note: free services sleep after 15 min idle (30–50 s cold start); a free
    uptime cron pinging `/api/health` every 10 min reduces this.
 3. **Frontend — Vercel Hobby:** root `bpower-platform/frontend`, framework Vite,
-   env `VITE_API_URL=https://<render-service>.onrender.com/api`.
+   env `VITE_API_URL=https://<render-service>.onrender.com` — bare origin, NO
+   `/api` suffix: the frontend already prefixes API paths with `/api`, so the
+   suffixed value requests `/api/api/…` and breaks every call.
 
 Local → Postgres switch is one env var: the schema uses only Postgres-compatible
 types (`Numeric` money, `Enum`, timezone datetimes) — see `architecture.md` §5.
